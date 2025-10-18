@@ -1,10 +1,13 @@
 import type { CollectionSlug, GlobalSlug, Payload, PayloadRequest, File } from 'payload'
 
+import type { Business } from '../../payload-types'
+
 import { contactForm as contactFormData } from './contact-form'
 import { contact as contactPageData } from './contact-page'
 import { home } from './home'
 import { image1 } from './image-1'
 import { image2 } from './image-2'
+import { image3 } from './image-3'
 import { imageHero1 } from './image-hero-1'
 import { post1 } from './post-1'
 import { post2 } from './post-2'
@@ -12,6 +15,7 @@ import { post3 } from './post-3'
 
 const collections: CollectionSlug[] = [
   'categories',
+  'businesses',
   'media',
   'pages',
   'posts',
@@ -69,15 +73,40 @@ export const seed = async ({
       .map((collection) => payload.db.deleteVersions({ collection, req, where: {} })),
   )
 
-  payload.logger.info(`— Seeding demo author and user...`)
+  payload.logger.info(`— Seeding users...`)
 
-  await payload.delete({
+  const seedUserEmails = ['demo-author@example.com', 'seed-admin@example.com', 'owner@lakeside.dev']
+
+  await Promise.all(
+    seedUserEmails.map((email) =>
+      payload.delete({
+        collection: 'users',
+        depth: 0,
+        where: {
+          email: {
+            equals: email,
+          },
+        },
+      }),
+    ),
+  )
+
+  await payload.create({
     collection: 'users',
-    depth: 0,
-    where: {
-      email: {
-        equals: 'demo-author@example.com',
-      },
+    data: {
+      name: 'Seed Super Admin',
+      email: 'seed-admin@example.com',
+      password: 'payload',
+      roles: ['super-admin'],
+    },
+  })
+
+  const demoAuthor = await payload.create({
+    collection: 'users',
+    data: {
+      name: 'Demo Author',
+      email: 'demo-author@example.com',
+      password: 'payload',
     },
   })
 
@@ -98,15 +127,7 @@ export const seed = async ({
     ),
   ])
 
-  const [demoAuthor, image1Doc, image2Doc, image3Doc, imageHomeDoc] = await Promise.all([
-    payload.create({
-      collection: 'users',
-      data: {
-        name: 'Demo Author',
-        email: 'demo-author@example.com',
-        password: 'password',
-      },
-    }),
+  const [image1Doc, image2Doc, image3Doc, imageHomeDoc] = await Promise.all([
     payload.create({
       collection: 'media',
       data: image1,
@@ -119,7 +140,7 @@ export const seed = async ({
     }),
     payload.create({
       collection: 'media',
-      data: image2,
+      data: image3,
       file: image3Buffer,
     }),
     payload.create({
@@ -127,6 +148,11 @@ export const seed = async ({
       data: imageHero1,
       file: hero1Buffer,
     }),
+  ])
+
+  payload.logger.info(`— Seeding categories...`)
+
+  await Promise.all(
     categories.map((category) =>
       payload.create({
         collection: 'categories',
@@ -136,7 +162,99 @@ export const seed = async ({
         },
       }),
     ),
-  ])
+  )
+
+  payload.logger.info(`— Seeding businesses...`)
+
+  const businessesSeed: Array<
+    Omit<Business, 'id' | 'updatedAt' | 'createdAt' | 'deletedAt' | 'sizes'>
+  > = [
+    {
+      name: 'Lakeside Bakery',
+      slug: 'lakeside-bakery',
+      status: 'published',
+      tagline: 'Small-batch breads and pastries from the waterfront.',
+      description:
+        'Lakeside Bakery is a neighborhood spot for sourdough loaves, laminated pastries, and seasonal treats.\n\nStop by the counter for fresh coffee or preorder online for next-day pickup.',
+      logo: image1Doc.id,
+      coverImage: imageHomeDoc.id,
+      contact: {
+        email: 'hello@lakeside.dev',
+        phone: '+1 (555) 010-1001',
+        website: 'https://lakeside.dev',
+      },
+      isFeatured: true,
+    },
+    {
+      name: 'Brightbyte Studio',
+      slug: 'brightbyte-studio',
+      status: 'published',
+      tagline: 'Brand and product design for growing startups.',
+      description:
+        'Brightbyte Studio partners with founders to launch and scale digital products. From research to polished UI systems, we help teams ship faster.',
+      logo: image2Doc.id,
+      contact: {
+        email: 'hi@brightbyte.dev',
+        phone: '+1 (555) 010-2255',
+        website: 'https://brightbyte.dev',
+      },
+      theme: {
+        primaryColor: '#111827',
+        accentColor: '#f97316',
+        backgroundColor: '#f3f4f6',
+      },
+      isFeatured: true,
+    },
+    {
+      name: 'Evergreen Landscapes',
+      slug: 'evergreen-landscapes',
+      status: 'published',
+      tagline: 'Modern outdoor spaces, built to last.',
+      description:
+        'Evergreen Landscapes designs and maintains commercial and residential outdoor environments across the region. We combine sustainable materials with thoughtful planting plans.',
+      logo: image3Doc.id,
+      contact: {
+        email: 'projects@evergreen.dev',
+        phone: '+1 (555) 010-8899',
+        website: 'https://evergreen.dev',
+      },
+    },
+  ] satisfies Array<Omit<Business, 'id' | 'updatedAt' | 'createdAt' | 'deletedAt' | 'sizes'>>
+
+  const businessDocs = await Promise.all(
+    businessesSeed.map((data) =>
+      payload.create({
+        collection: 'businesses',
+        depth: 0,
+        context: {
+          disableRevalidate: true,
+        },
+        data,
+      }),
+    ),
+  )
+
+  const lakesideBusiness = businessDocs[0]
+
+  await payload.create({
+    collection: 'users',
+    data: {
+      name: 'Lakeside Owner',
+      email: 'owner@lakeside.dev',
+      password: 'payload',
+      roles: ['business-owner'],
+      businessMemberships: lakesideBusiness
+        ? [
+            {
+              business: lakesideBusiness.id,
+            },
+          ]
+        : [],
+    },
+  })
+
+  payload.logger.info(`   Super admin → seed-admin@example.com / payload`)
+  payload.logger.info(`   Business owner → owner@lakeside.dev / payload`)
 
   payload.logger.info(`— Seeding posts...`)
 

@@ -71,6 +71,7 @@ export interface Config {
     posts: Post;
     media: Media;
     categories: Category;
+    businesses: Business;
     users: User;
     redirects: Redirect;
     forms: Form;
@@ -87,6 +88,7 @@ export interface Config {
     posts: PostsSelect<false> | PostsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
+    businesses: BusinessesSelect<false> | BusinessesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
@@ -266,6 +268,7 @@ export interface Post {
  */
 export interface Media {
   id: string;
+  tenant?: (string | null) | Business;
   alt?: string | null;
   caption?: {
     root: {
@@ -354,6 +357,46 @@ export interface Media {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "businesses".
+ */
+export interface Business {
+  id: string;
+  name: string;
+  /**
+   * Used to generate the tenant URL.
+   */
+  slug: string;
+  /**
+   * Short sentence that appears in the directory listing.
+   */
+  tagline?: string | null;
+  /**
+   * Only published businesses will appear in the public directory.
+   */
+  status?: ('draft' | 'published') | null;
+  description?: string | null;
+  logo?: (string | null) | Media;
+  coverImage?: (string | null) | Media;
+  contact?: {
+    email?: string | null;
+    phone?: string | null;
+    website?: string | null;
+    address?: string | null;
+  };
+  /**
+   * Optional styling overrides for the tenant frontend.
+   */
+  theme?: {
+    primaryColor?: string | null;
+    accentColor?: string | null;
+    backgroundColor?: string | null;
+  };
+  isFeatured?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "categories".
  */
 export interface Category {
@@ -383,6 +426,13 @@ export interface Category {
 export interface User {
   id: string;
   name?: string | null;
+  roles?: ('super-admin' | 'business-owner' | 'staff')[] | null;
+  businessMemberships?:
+    | {
+        business: string | Business;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -933,6 +983,10 @@ export interface PayloadLockedDocument {
         value: string | Category;
       } | null)
     | ({
+        relationTo: 'businesses';
+        value: string | Business;
+      } | null)
+    | ({
         relationTo: 'users';
         value: string | User;
       } | null)
@@ -1169,6 +1223,7 @@ export interface PostsSelect<T extends boolean = true> {
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
+  tenant?: T;
   alt?: T;
   caption?: T;
   updatedAt?: T;
@@ -1279,10 +1334,48 @@ export interface CategoriesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "businesses_select".
+ */
+export interface BusinessesSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  tagline?: T;
+  status?: T;
+  description?: T;
+  logo?: T;
+  coverImage?: T;
+  contact?:
+    | T
+    | {
+        email?: T;
+        phone?: T;
+        website?: T;
+        address?: T;
+      };
+  theme?:
+    | T
+    | {
+        primaryColor?: T;
+        accentColor?: T;
+        backgroundColor?: T;
+      };
+  isFeatured?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
+  roles?: T;
+  businessMemberships?:
+    | T
+    | {
+        business?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   email?: T;
