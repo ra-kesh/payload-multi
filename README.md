@@ -60,6 +60,14 @@ git clone -n --depth=1 --filter=tree:0 https://github.com/payloadcms/payload my-
 
 That's it! Changes made in `./src` will be reflected in your app. Follow the on-screen instructions to login and create your first admin user. Then check out [Production](#production) once you're ready to build and serve your app, and [Deployment](#deployment) when you're ready to go live.
 
+## Multi-tenant storefronts
+
+- Run `pnpm run db:seed` to create a super admin account plus sample businesses. Sign in with the seeded credentials (defaults to `seed-admin@example.com` / `payload`).
+- To give a tenant its own storefront, create or edit a Page, set the slug to `home`, assign the page to the desired business in the Tenant field, and publish. Each business can own its own `home` record.
+- Create Posts the same way—assign the tenant while editing and publish when ready. Only posts linked to a business are shown in that tenant’s feed.
+- Browse `http://localhost:3000/tenants/<business-slug>` to see the tenant homepage rendered with that page’s hero + layout blocks. Posts are available under `/tenants/<business-slug>/posts` and `/tenants/<business-slug>/posts/<post-slug>`.
+- Removing a tenant-specific `home` page falls back to the default business overview so you always have something to show while composing new layouts.
+
 ## How it works
 
 The Payload config is tailored specifically to the needs of most websites. It is pre-configured in the following ways:

@@ -149,6 +149,7 @@ export interface UserAuthOperations {
  */
 export interface Page {
   id: string;
+  tenant?: (string | null) | Business;
   title: string;
   hero: {
     type: 'none' | 'highImpact' | 'mediumImpact' | 'lowImpact';
@@ -214,53 +215,43 @@ export interface Page {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "posts".
+ * via the `definition` "businesses".
  */
-export interface Post {
+export interface Business {
   id: string;
-  title: string;
-  heroImage?: (string | null) | Media;
-  content: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  };
-  relatedPosts?: (string | Post)[] | null;
-  categories?: (string | Category)[] | null;
-  meta?: {
-    title?: string | null;
-    /**
-     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
-     */
-    image?: (string | null) | Media;
-    description?: string | null;
-  };
-  publishedAt?: string | null;
-  authors?: (string | User)[] | null;
-  populatedAuthors?:
-    | {
-        id?: string | null;
-        name?: string | null;
-      }[]
-    | null;
+  name: string;
   /**
-   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   * Used to generate the tenant URL.
    */
-  generateSlug?: boolean | null;
   slug: string;
+  /**
+   * Short sentence that appears in the directory listing.
+   */
+  tagline?: string | null;
+  /**
+   * Only published businesses will appear in the public directory.
+   */
+  status?: ('draft' | 'published') | null;
+  description?: string | null;
+  logo?: (string | null) | Media;
+  coverImage?: (string | null) | Media;
+  contact?: {
+    email?: string | null;
+    phone?: string | null;
+    website?: string | null;
+    address?: string | null;
+  };
+  /**
+   * Optional styling overrides for the tenant frontend.
+   */
+  theme?: {
+    primaryColor?: string | null;
+    accentColor?: string | null;
+    backgroundColor?: string | null;
+  };
+  isFeatured?: boolean | null;
   updatedAt: string;
   createdAt: string;
-  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -357,43 +348,54 @@ export interface Media {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "businesses".
+ * via the `definition` "posts".
  */
-export interface Business {
+export interface Post {
   id: string;
-  name: string;
+  tenant?: (string | null) | Business;
+  title: string;
+  heroImage?: (string | null) | Media;
+  content: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  relatedPosts?: (string | Post)[] | null;
+  categories?: (string | Category)[] | null;
+  meta?: {
+    title?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (string | null) | Media;
+    description?: string | null;
+  };
+  publishedAt?: string | null;
+  authors?: (string | User)[] | null;
+  populatedAuthors?:
+    | {
+        id?: string | null;
+        name?: string | null;
+      }[]
+    | null;
   /**
-   * Used to generate the tenant URL.
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
+  generateSlug?: boolean | null;
   slug: string;
-  /**
-   * Short sentence that appears in the directory listing.
-   */
-  tagline?: string | null;
-  /**
-   * Only published businesses will appear in the public directory.
-   */
-  status?: ('draft' | 'published') | null;
-  description?: string | null;
-  logo?: (string | null) | Media;
-  coverImage?: (string | null) | Media;
-  contact?: {
-    email?: string | null;
-    phone?: string | null;
-    website?: string | null;
-    address?: string | null;
-  };
-  /**
-   * Optional styling overrides for the tenant frontend.
-   */
-  theme?: {
-    primaryColor?: string | null;
-    accentColor?: string | null;
-    backgroundColor?: string | null;
-  };
-  isFeatured?: boolean | null;
   updatedAt: string;
   createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1057,6 +1059,7 @@ export interface PayloadMigration {
  * via the `definition` "pages_select".
  */
 export interface PagesSelect<T extends boolean = true> {
+  tenant?: T;
   title?: T;
   hero?:
     | T
@@ -1192,6 +1195,7 @@ export interface FormBlockSelect<T extends boolean = true> {
  * via the `definition` "posts_select".
  */
 export interface PostsSelect<T extends boolean = true> {
+  tenant?: T;
   title?: T;
   heroImage?: T;
   content?: T;

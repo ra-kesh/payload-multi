@@ -7,6 +7,8 @@ import config from '@payload-config'
 
 import type { Business, User } from './payload-types'
 
+type UserRole = NonNullable<User['roles']>[number]
+
 type BusinessSeedInput = Omit<Business, 'id' | 'updatedAt' | 'createdAt'>
 
 const businessesSeed: BusinessSeedInput[] = [
@@ -58,11 +60,16 @@ const businessesSeed: BusinessSeedInput[] = [
   },
 ]
 
-const superAdminSeed = {
+const superAdminSeed: {
+  name: string
+  email: string
+  password: string
+  roles: UserRole[]
+} = {
   name: 'Seed Super Admin',
   email: process.env.SEED_SUPER_ADMIN_EMAIL ?? 'seed-admin@example.com',
   password: process.env.SEED_SUPER_ADMIN_PASSWORD ?? 'payload',
-  roles: ['super-admin'] as const,
+  roles: ['super-admin'],
 }
 
 const businessOwnerSeeds = [
@@ -70,10 +77,16 @@ const businessOwnerSeeds = [
     name: 'Lakeside Owner',
     email: 'owner@lakeside.dev',
     password: 'payload',
-    roles: ['business-owner'] as const,
+    roles: ['business-owner'],
     businessSlug: 'lakeside-bakery',
   },
-] as const
+] satisfies Array<{
+  name: string
+  email: string
+  password: string
+  roles: UserRole[]
+  businessSlug: string
+}>
 
 const upsertBusinesses = async (payload: Payload) => {
   const businessDocs = new Map<string, Business>()
@@ -124,7 +137,8 @@ const ensureSuperAdmin = async (payload: Payload) => {
 
   if (existing.totalDocs > 0) {
     const user = existing.docs[0]
-    const nextRoles = Array.from(new Set([...(user.roles ?? []), ...superAdminSeed.roles]))
+    const existingRoles = Array.isArray(user.roles) ? (user.roles as UserRole[]) : []
+    const nextRoles = Array.from(new Set<UserRole>([...existingRoles, ...superAdminSeed.roles]))
 
     await payload.update({
       collection: 'users',
@@ -177,7 +191,8 @@ const upsertBusinessOwners = async (payload: Payload, businessDocs: Map<string, 
 
     if (existing.totalDocs > 0) {
       const user = existing.docs[0]
-      const roles = Array.from(new Set([...(user.roles ?? []), ...owner.roles]))
+      const existingRoles = Array.isArray(user.roles) ? (user.roles as UserRole[]) : []
+      const roles = Array.from(new Set<UserRole>([...existingRoles, ...owner.roles]))
 
       await payload.update({
         collection: 'users',

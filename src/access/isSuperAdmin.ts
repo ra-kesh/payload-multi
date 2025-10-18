@@ -1,12 +1,11 @@
-type MaybeUser = {
-  roles?: string[]
-  [key: string]: unknown
-} | null | undefined
+export const isSuperAdmin = (user: unknown): boolean => {
+  if (!user || typeof user !== 'object') {
+    return false
+  }
 
-export const isSuperAdmin = (user?: MaybeUser) => {
-  if (!user) return false
-
-  const roles = Array.isArray(user.roles) ? user.roles : []
+  const roles = Array.isArray((user as { roles?: unknown }).roles)
+    ? ((user as { roles?: unknown }).roles as unknown[])
+    : []
 
   return roles.includes('super-admin')
 }

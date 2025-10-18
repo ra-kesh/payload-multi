@@ -48,12 +48,20 @@ export const TenantNavbar = ({ slug }: TenantNavbarProps) => {
             <p className="text-xs text-muted-foreground">Powered by Payload multi-tenant</p>
           </div>
         </Link>
-        <Link
-          className="rounded-full border px-4 py-2 text-sm font-medium text-primary transition hover:bg-primary hover:text-primary-foreground"
-          href="/"
-        >
-          Directory
-        </Link>
+        <nav className="flex items-center gap-2 text-sm font-medium">
+          <Link
+            className="rounded-full border px-4 py-2 text-primary transition hover:bg-primary hover:text-primary-foreground"
+            href={`/tenants/${business?.slug ?? slug}/posts`}
+          >
+            Posts
+          </Link>
+          <Link
+            className="rounded-full border px-4 py-2 text-primary transition hover:bg-primary hover:text-primary-foreground"
+            href="/"
+          >
+            Directory
+          </Link>
+        </nav>
       </div>
     </header>
   )
@@ -75,4 +83,3 @@ export const TenantNavbarSkeleton = () => {
     </header>
   )
 }
-

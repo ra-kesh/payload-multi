@@ -46,14 +46,16 @@ export const Posts: CollectionConfig<'posts'> = {
       image: true,
       description: true,
     },
+    tenant: true,
   },
   admin: {
-    defaultColumns: ['title', 'slug', 'updatedAt'],
+    defaultColumns: ['title', 'slug', 'tenant', 'updatedAt'],
     livePreview: {
       url: ({ data, req }) =>
         generatePreviewPath({
           slug: data?.slug,
           collection: 'posts',
+          tenant: data?.tenant,
           req,
         }),
     },
@@ -61,6 +63,7 @@ export const Posts: CollectionConfig<'posts'> = {
       generatePreviewPath({
         slug: data?.slug as string,
         collection: 'posts',
+        tenant: data?.tenant,
         req,
       }),
     useAsTitle: 'title',

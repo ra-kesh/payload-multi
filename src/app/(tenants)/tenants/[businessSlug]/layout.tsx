@@ -1,38 +1,58 @@
-import type { ReactNode } from 'react'
-import { Suspense } from 'react'
-import { dehydrate, HydrationBoundary } from '@tanstack/react-query'
+import type { CSSProperties, ReactNode } from 'react'
+import { notFound } from 'next/navigation'
+import { TRPCError } from '@trpc/server'
 
-import { TenantNavbar, TenantNavbarSkeleton } from '@/modules/businesses/ui/components/tenant-navbar'
-import { getQueryClient, trpc } from '@/trpc/server'
+import { TenantNavbar } from '@/modules/businesses/ui/components/tenant-navbar'
+import { getBusinessBySlug } from '@/modules/businesses/server/getBusinessBySlug'
 
-interface LayoutProps {
+type LayoutProps = {
   children: ReactNode
   params: Promise<{
     businessSlug: string
   }>
 }
 
-const Layout = async ({ children, params }: LayoutProps) => {
+const TenantLayout = async ({ children, params }: LayoutProps) => {
   const { businessSlug } = await params
 
-  const queryClient = getQueryClient()
-  const queryOptions = trpc.businesses.getOne.queryOptions({
-    slug: businessSlug,
-  })
+  try {
+    const business = await getBusinessBySlug(businessSlug)
+    const themeStyles: CSSProperties & Record<string, string> = {}
 
-  await queryClient.prefetchQuery(queryOptions)
+    if (business.theme?.primaryColor) {
+      themeStyles['--tenant-primary'] = business.theme.primaryColor
+    }
 
-  return (
-    <div className="min-h-screen bg-muted/20">
-      <HydrationBoundary state={dehydrate(queryClient)}>
-        <Suspense fallback={<TenantNavbarSkeleton />}>
-          <TenantNavbar slug={businessSlug} />
-        </Suspense>
-        <main>{children}</main>
-      </HydrationBoundary>
-    </div>
-  )
+    if (business.theme?.accentColor) {
+      themeStyles['--tenant-accent'] = business.theme.accentColor
+    }
+
+    if (business.theme?.backgroundColor) {
+      themeStyles['--tenant-background'] = business.theme.backgroundColor
+    }
+
+    return (
+      <div className="min-h-screen bg-background text-foreground" style={themeStyles}>
+        <TenantNavbar slug={business.slug} />
+        <main
+          className="min-h-[calc(100vh-5rem)]"
+          style={
+            business.theme?.backgroundColor
+              ? { backgroundColor: business.theme.backgroundColor }
+              : undefined
+          }
+        >
+          {children}
+        </main>
+      </div>
+    )
+  } catch (error) {
+    if (error instanceof TRPCError && error.code === 'NOT_FOUND') {
+      notFound()
+    }
+
+    throw error
+  }
 }
 
-export default Layout
-
+export default TenantLayout

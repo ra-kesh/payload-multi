@@ -35,14 +35,16 @@ export const Pages: CollectionConfig<'pages'> = {
   defaultPopulate: {
     title: true,
     slug: true,
+    tenant: true,
   },
   admin: {
-    defaultColumns: ['title', 'slug', 'updatedAt'],
+    defaultColumns: ['title', 'slug', 'tenant', 'updatedAt'],
     livePreview: {
       url: ({ data, req }) =>
         generatePreviewPath({
           slug: data?.slug,
           collection: 'pages',
+          tenant: data?.tenant,
           req,
         }),
     },
@@ -50,6 +52,7 @@ export const Pages: CollectionConfig<'pages'> = {
       generatePreviewPath({
         slug: data?.slug as string,
         collection: 'pages',
+        tenant: data?.tenant,
         req,
       }),
     useAsTitle: 'title',

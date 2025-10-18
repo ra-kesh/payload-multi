@@ -27,14 +27,25 @@ const getQueryClient = () => {
   return browserQueryClient
 }
 
-const getUrl = () => {
-  const base = (() => {
-    if (typeof window !== 'undefined') return ''
-    return process.env.NEXT_PUBLIC_APP_URL
-  })()
+const getBaseUrl = () => {
+  if (typeof window !== 'undefined') {
+    return ''
+  }
 
-  return `${base}/api/trpc`
+  const envUrl =
+    process.env.NEXT_PUBLIC_APP_URL ??
+    process.env.NEXT_PUBLIC_VERCEL_URL ??
+    process.env.VERCEL_URL
+
+  if (envUrl) {
+    const normalized = envUrl.startsWith('http') ? envUrl : `https://${envUrl}`
+    return normalized.replace(/\/$/, '')
+  }
+
+  return 'http://localhost:3000'
 }
+
+const getUrl = () => `${getBaseUrl()}/api/trpc`
 
 export function TRPCReactProvider({ children }: { children: React.ReactNode }) {
   const queryClient = getQueryClient()
@@ -58,4 +69,3 @@ export function TRPCReactProvider({ children }: { children: React.ReactNode }) {
     </QueryClientProvider>
   )
 }
-

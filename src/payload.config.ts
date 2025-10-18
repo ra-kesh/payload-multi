@@ -73,6 +73,8 @@ export default buildConfig({
     multiTenantPlugin({
       collections: {
         media: {},
+        pages: {},
+        posts: {},
       },
       tenantsSlug: 'businesses',
       tenantsArrayField: {

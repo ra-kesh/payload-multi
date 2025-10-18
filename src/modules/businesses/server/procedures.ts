@@ -1,44 +1,15 @@
-import { TRPCError } from '@trpc/server'
-import { headers as getHeaders } from 'next/headers'
-import type { Payload } from 'payload'
 import { z } from 'zod'
+import { TRPCError } from '@trpc/server'
 
 import { isSuperAdmin } from '@/access/isSuperAdmin'
-import type { User } from '@/payload-types'
 import { baseProcedure, createTRPCRouter } from '@/trpc/init'
+import { getMembershipBusinessIds, getSessionUser } from './helpers'
+import type { Where } from 'payload'
 
-const publishedFilter = {
+const publishedFilter: Where = {
   status: {
     equals: 'published',
   },
-}
-
-const getSession = async (db: Payload) => {
-  try {
-    const headers = await getHeaders()
-
-    return await db.auth({ headers })
-  } catch (_error) {
-    return null
-  }
-}
-
-const getMembershipBusinessIds = (user?: User | null) => {
-  if (!user?.businessMemberships?.length) {
-    return new Set<string>()
-  }
-
-  return user.businessMemberships.reduce((ids, membership) => {
-    const business = membership?.business
-
-    if (typeof business === 'string') {
-      ids.add(business)
-    } else if (business && typeof business === 'object' && 'id' in business && typeof business.id === 'string') {
-      ids.add(business.id)
-    }
-
-    return ids
-  }, new Set<string>())
 }
 
 export const businessesRouter = createTRPCRouter({
@@ -49,12 +20,11 @@ export const businessesRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
-      const session = await getSession(ctx.db)
-      const user = session?.user as User | undefined
+      const user = await getSessionUser(ctx.db)
       const membershipIds = getMembershipBusinessIds(user)
       const superAdmin = isSuperAdmin(user)
 
-      const where: Record<string, unknown> = {
+      const where: Where = {
         slug: {
           equals: input.slug,
         },
@@ -69,10 +39,10 @@ export const businessesRouter = createTRPCRouter({
             id: {
               in: Array.from(membershipIds),
             },
-          },
+          } as Where,
         ]
       } else {
-        Object.assign(where, publishedFilter)
+        where.status = publishedFilter.status
       }
 
       const result = await ctx.db.find({
@@ -104,9 +74,8 @@ export const businessesRouter = createTRPCRouter({
         .optional(),
     )
     .query(async ({ ctx, input }) => {
-      const where: Record<string, unknown> = {}
-      const session = await getSession(ctx.db)
-      const user = session?.user as User | undefined
+      const where: Where = {}
+      const user = await getSessionUser(ctx.db)
       const membershipIds = getMembershipBusinessIds(user)
       const superAdmin = isSuperAdmin(user)
 
@@ -122,11 +91,11 @@ export const businessesRouter = createTRPCRouter({
               id: {
                 in: Array.from(membershipIds),
               },
-            },
+            } as Where,
           ]
         }
       } else {
-        Object.assign(where, publishedFilter)
+        where.status = publishedFilter.status
       }
 
       if (input?.featuredOnly) {
